@@ -9,6 +9,7 @@ from git import Repo
 from git.exc import GitCommandError
 from datetime import datetime
 import httpx
+import re
 
 from app.core.config import get_settings
 from app.schemas import SkillScope
