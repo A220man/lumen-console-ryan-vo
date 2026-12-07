@@ -48,8 +48,10 @@ class Base(DeclarativeBase):
 
 
 async def get_db() -> AsyncSession:
-    async with get_async_session_maker() as session:
-        yield session
+    async_session_maker = get_async_session_maker()
+    session = async_session_maker()
+    async with session as db_session:
+        yield db_session
 
 
 async def init_db() -> None:
