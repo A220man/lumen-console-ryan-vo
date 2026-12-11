@@ -10,13 +10,6 @@ TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
 
 @pytest.fixture(scope="session")
-def event_loop():
-    loop = asyncio.new_event_loop()
-    yield loop
-    loop.close()
-
-
-@pytest.fixture(scope="session")
 def engine():
     engine = create_async_engine(
         TEST_DATABASE_URL,
@@ -26,9 +19,13 @@ def engine():
     async def init_db():
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
-    asyncio.get_event_loop().run_until_complete(init_db())
     yield engine
-    asyncio.get_event_loop().run_until_complete(engine.dispose())
+    # Use the running event loop to dispose
+    try:
+        asyncio.get_running_loop().run_until_complete(engine.dispose())
+    except RuntimeError:
+        # No running event loop; engine may already be disposed
+        pass
 
 
 @pytest.fixture
@@ -60,4 +57,3 @@ def client(db_session):
     finally:
         settings.demo_mode = original_demo_mode
     app.dependency_overrides.clear()
-
