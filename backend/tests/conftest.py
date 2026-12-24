@@ -20,12 +20,15 @@ def engine():
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
     yield engine
-    # Use the running event loop to dispose
+    # Use the running event loop to dispose; fall back to get_event_loop if none running
     try:
         asyncio.get_running_loop().run_until_complete(engine.dispose())
     except RuntimeError:
-        # No running event loop; engine may already be disposed
-        pass
+        # No running event loop; engine may already be disposed or called from collection
+        try:
+            asyncio.get_event_loop().run_until_complete(engine.dispose())
+        except RuntimeError:
+            pass
 
 
 @pytest.fixture
@@ -35,7 +38,11 @@ def db_session(engine):
     async def get_session():
         async with async_session() as session:
             return session
-    return asyncio.get_event_loop().run_until_complete(get_session())
+    try:
+        return asyncio.get_running_loop().run_until_complete(get_session())
+    except RuntimeError:
+        # No running event loop (e.g. during test collection); fall back to get_event_loop
+        return asyncio.get_event_loop().run_until_complete(get_session())
 
 
 @pytest.fixture
