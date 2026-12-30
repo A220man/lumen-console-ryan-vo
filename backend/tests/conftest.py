@@ -26,7 +26,7 @@ def engine():
     except RuntimeError:
         # No running event loop; engine may already be disposed or called from collection
         try:
-            asyncio.get_event_loop().run_until_complete(engine.dispose())
+            asyncio.new_event_loop().run_until_complete(engine.dispose())
         except RuntimeError:
             pass
 
@@ -42,7 +42,7 @@ def db_session(engine):
         return asyncio.get_running_loop().run_until_complete(get_session())
     except RuntimeError:
         # No running event loop (e.g. during test collection); fall back to get_event_loop
-        return asyncio.get_event_loop().run_until_complete(get_session())
+        return asyncio.new_event_loop().run_until_complete(get_session())
 
 
 @pytest.fixture
